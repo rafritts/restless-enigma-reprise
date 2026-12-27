@@ -1,240 +1,316 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import {
+  encodeHistoricalMessage,
+  getDefaultHistoricalSettings,
+} from "@restless/enigma";
 import {
   ArrowRight,
   Cpu,
   Lock,
-  Radio,
-  Sparkles,
-  Zap,
+  Pause,
+  Play,
+  Radar,
+  SkipForward,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SplitFlapDisplay } from "@/components/flipboard/split-flap";
-import { useEffect, useState } from "react";
-import { encodeMessage, getDefaultSettings, totalBombeSettings } from "@restless/enigma";
-import { formatNumber } from "@/lib/utils";
 import { HERO_PHRASES } from "@/lib/phrases";
+import { playFlapClack } from "@/lib/sound";
 
 export default function HomePage() {
+  const settings = useMemo(() => getDefaultHistoricalSettings(), []);
   const [phraseIdx, setPhraseIdx] = useState(0);
-  const [cipher, setCipher] = useState("");
-  const total = totalBombeSettings();
+  const [paused, setPaused] = useState(false);
+  const [customLine, setCustomLine] = useState("");
 
   useEffect(() => {
-    const settings = getDefaultSettings();
-    setCipher(encodeMessage(HERO_PHRASES[phraseIdx]!, settings));
-  }, [phraseIdx]);
-
-  useEffect(() => {
+    if (paused || customLine.trim()) return;
     const id = window.setInterval(() => {
       setPhraseIdx((i) => (i + 1) % HERO_PHRASES.length);
-    }, 4200);
+    }, 3800);
     return () => window.clearInterval(id);
-  }, []);
+  }, [paused, customLine]);
+
+  const activePlain = customLine.trim()
+    ? customLine.toUpperCase()
+    : HERO_PHRASES[phraseIdx]!;
+
+  const activeCipher = useMemo(
+    () => encodeHistoricalMessage(activePlain, settings),
+    [activePlain, settings],
+  );
+
+  const stepNext = () => {
+    setCustomLine("");
+    playFlapClack();
+    setPhraseIdx((i) => (i + 1) % HERO_PHRASES.length);
+  };
 
   return (
-    <div className="space-y-20">
-      <section className="relative">
-        <div className="animate-rise flex flex-col items-start gap-6">
-          <Badge variant="live" className="gap-1.5">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-sky-400" />
-            </span>
-            Client-side crypto lab
-          </Badge>
+    <div className="animate-rise space-y-14">
+      {/* Hero section */}
+      <section className="space-y-8">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="live">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+                Station X · Hut 8 Instrument
+              </Badge>
+              <Badge variant="muted">Wehrmacht Enigma I · Turing Bombe</Badge>
+            </div>
 
-          <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-zinc-50 sm:text-6xl sm:leading-[1.05]">
-            Encrypt like 1940.
-            <span className="block bg-gradient-to-r from-amber-200 via-amber-100 to-sky-200 bg-clip-text text-transparent">
-              Break like Turing.
-            </span>
-          </h1>
+            <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-[#ece8df] sm:text-5xl sm:leading-[1.06]">
+              Authentic Enigma I.
+              <span className="block text-amber-300">
+                Real Turing-Welchman Bombe.
+              </span>
+            </h1>
 
-          <p className="max-w-2xl text-lg leading-relaxed text-zinc-400">
-            Restless Enigma Reprise is a polished rebuild of the first app I
-            ever shipped with an LLM — a working Enigma machine and crib-based
-            Bombe, now as a high-end TypeScript product that runs entirely in
-            your browser.
-          </p>
+            <p className="max-w-2xl text-base leading-relaxed text-zinc-400">
+              V3 rebuilds the cipher core to genuine Wehrmacht Enigma I spec —
+              Rotors I–V, UKW-A/B/C, Ringstellung, middle-rotor double-stepping,
+              and 10 Steckerbrett cables — paired with a diagonal-board Bombe
+              that deduces plugboard wiring in milliseconds right in your browser.
+            </p>
+          </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2.5">
             <Button asChild size="lg">
               <Link href="/enigma">
-                Open Enigma
+                Open Enigma I
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
             <Button asChild variant="secondary" size="lg">
-              <Link href="/bombe">Run the Bombe</Link>
+              <Link href="/bombe">
+                <Radar className="h-4 w-4" />
+                Run Turing Bombe
+              </Link>
             </Button>
-          </div>
-
-          <div className="flex flex-wrap gap-6 pt-2 text-sm text-zinc-500">
-            <div>
-              <span className="font-mono text-zinc-200">{formatNumber(total)}</span>{" "}
-              demo settings
-            </div>
-            <div>
-              <span className="font-mono text-zinc-200">0</span> servers required
-            </div>
-            <div>
-              <span className="font-mono text-zinc-200">100%</span> TypeScript
-            </div>
           </div>
         </div>
 
-        <motion.div
-          className="mt-12 overflow-hidden rounded-3xl border border-white/[0.07] bg-zinc-900/40 p-6 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:p-8"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-zinc-500">
-              <Radio className="h-3.5 w-3.5 text-amber-300" />
-              Live intercept board
+        {/* Centerpiece Live Dual Solari Split-Flap Intercept Board */}
+        <div className="instrument-panel overflow-hidden rounded-xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] bg-[#0c0e13] px-5 py-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#ece8df]">
+                Live Solari Intercept Board
+              </span>
+              <span className="hidden font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500 sm:inline">
+                I·II·III / UKW-B / GEM / 6 CABLES
+              </span>
             </div>
-            <div className="font-mono text-xs text-zinc-500">
-              plain → cipher · default day key
-            </div>
-          </div>
 
-          <div className="space-y-6">
-            <div>
-              <div className="mb-2 text-[11px] uppercase tracking-[0.16em] text-zinc-600">
-                Plaintext
-              </div>
-              <SplitFlapDisplay
-                text={HERO_PHRASES[phraseIdx]!}
-                size="lg"
-                maxChars={22}
-                staggerMs={28}
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={customLine}
+                onChange={(e) => setCustomLine(e.target.value.slice(0, 22))}
+                placeholder="Type to hijack board…"
+                aria-label="Type custom text to encrypt on live intercept board"
+                className="h-7 w-40 rounded border border-white/10 bg-[#060709] px-2 font-mono text-[11px] uppercase text-amber-200 placeholder:text-zinc-600 focus:border-amber-400/50 focus:outline-none sm:w-48"
               />
+              <button
+                type="button"
+                onClick={() => setPaused((p) => !p)}
+                title={paused ? "Resume cycling" : "Pause cycling"}
+                className="flex h-7 w-7 items-center justify-center rounded border border-white/10 bg-[#12151c] text-zinc-400 hover:border-white/25 hover:text-zinc-100 cursor-pointer"
+              >
+                {paused ? (
+                  <Play className="h-3 w-3" />
+                ) : (
+                  <Pause className="h-3 w-3" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={stepNext}
+                title="Next intercept phrase"
+                className="flex h-7 w-7 items-center justify-center rounded border border-white/10 bg-[#12151c] text-zinc-400 hover:border-white/25 hover:text-zinc-100 cursor-pointer"
+              >
+                <SkipForward className="h-3 w-3" />
+              </button>
             </div>
-            <div className="h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-            <div>
-              <div className="mb-2 text-[11px] uppercase tracking-[0.16em] text-zinc-600">
-                Ciphertext
+          </div>
+
+          <div className="space-y-4 p-4 sm:p-6">
+            <SplitFlapDisplay
+              text={activePlain}
+              maxChars={22}
+              size="lg"
+              staggerMs={18}
+              sound
+              label="Plaintext Feed"
+              meta={customLine.trim() ? "MANUAL OVERRIDE" : `INTERCEPT ${String(phraseIdx + 1).padStart(2, "0")}/${HERO_PHRASES.length}`}
+            />
+
+            <SplitFlapDisplay
+              text={activeCipher}
+              maxChars={22}
+              size="lg"
+              staggerMs={18}
+              tone="emerald"
+              label="Enigma I Ciphertext Output"
+              meta="RECIPROCAL · ZERO SELF-ENCRYPTION"
+            />
+          </div>
+        </div>
+
+        {/* Key telemetry strip */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            {
+              label: "WWII Keyspace",
+              value: "1.59 × 10²⁰",
+              sub: "60 orders · 10 cables",
+            },
+            {
+              label: "Bombe Rotor Sweep",
+              value: "17,576",
+              sub: "Per wheel order (~90ms)",
+            },
+            {
+              label: "Legacy Speedup",
+              value: "~33× Faster",
+              sub: "Typed-array core tables",
+            },
+            {
+              label: "Server Cost",
+              value: "0 Servers",
+              sub: "100% browser Web Worker",
+            },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="instrument-panel rounded-xl px-4 py-3.5"
+            >
+              <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">
+                {item.label}
               </div>
-              <SplitFlapDisplay
-                text={cipher || "······················"}
-                size="lg"
-                maxChars={22}
-                staggerMs={28}
-              />
+              <div className="mt-1 font-mono text-lg font-semibold text-[#ece8df]">
+                {item.value}
+              </div>
+              <div className="mt-0.5 font-mono text-[10px] text-zinc-500">
+                {item.sub}
+              </div>
             </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Two primary instrument bays */}
+      <section className="grid gap-5 lg:grid-cols-2">
+        <div className="instrument-panel flex flex-col justify-between rounded-xl p-6">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Badge>Bay 01 · Cipher</Badge>
+              <Lock className="h-4 w-4 text-amber-400" />
+            </div>
+            <h2 className="text-xl font-semibold tracking-tight text-[#ece8df]">
+              Enigma I Console
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-400">
+              Mount any 3 of Rotors I–V, dial Ringstellung, patch up to 10
+              braided Steckerbrett cables, and watch every keystroke trace from
+              QWERTZ key through reflector back to the glowing lamp — verified
+              against the 1930 German Enigma manual.
+            </p>
           </div>
-        </motion.div>
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[
-          {
-            icon: Lock,
-            title: "Faithful cipher core",
-            body: "Three rotors, reflector, plugboard — ported from the original Java engine with the same test vectors.",
-          },
-          {
-            icon: Cpu,
-            title: "In-browser Bombe",
-            body: "Millions of candidate settings swept in a Web Worker with live attempt rates and interrupt support.",
-          },
-          {
-            icon: Zap,
-            title: "Motion as interface",
-            body: "Split-flap boards, spring-loaded rotors, lampboard flashes, animated plugboard cables.",
-          },
-        ].map((f, i) => (
-          <motion.div
-            key={f.title}
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ delay: i * 0.06, duration: 0.5 }}
-          >
-            <Card className="group h-full transition duration-300 hover:border-white/10">
-              <CardHeader>
-                <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl border border-amber-400/15 bg-amber-400/10 text-amber-300 transition group-hover:scale-105">
-                  <f.icon className="h-4 w-4" />
-                </div>
-                <CardTitle>{f.title}</CardTitle>
-                <CardDescription>{f.body}</CardDescription>
-              </CardHeader>
-            </Card>
-          </motion.div>
-        ))}
-      </section>
-
-      <section className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <Badge variant="muted" className="mb-2 w-fit">
-              Path A
-            </Badge>
-            <CardTitle className="text-xl">1. Compose on Enigma</CardTitle>
-            <CardDescription>
-              Dial in rotor positions, patch a plugboard cable, type a message.
-              Ciphertext updates on the flipboard as you go — then hand it to
-              the Bombe in one click.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild variant="outline">
-              <Link href="/enigma">
-                Go to Enigma
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <Badge variant="muted" className="mb-2 w-fit">
-              Path B
-            </Badge>
-            <CardTitle className="text-xl">2. Recover with Bombe</CardTitle>
-            <CardDescription>
-              Feed ciphertext and a known crib. Watch candidate settings race
-              across the board until the plaintext snaps into place.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild variant="outline">
-              <Link href="/bombe">
-                Go to Bombe
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </section>
-
-      <section className="relative overflow-hidden rounded-3xl border border-amber-400/15 bg-gradient-to-br from-amber-400/10 via-zinc-900/40 to-sky-500/10 p-8 sm:p-12">
-        <div className="relative z-10 max-w-xl">
-          <div className="mb-3 flex items-center gap-2 text-amber-200">
-            <Sparkles className="h-4 w-4" />
-            <span className="text-xs font-medium uppercase tracking-[0.18em]">
-              From GPT-4 prototype to reprise
-            </span>
-          </div>
-          <h2 className="text-2xl font-semibold tracking-tight text-zinc-50 sm:text-3xl">
-            Same idea. Far higher craft.
-          </h2>
-          <p className="mt-3 text-zinc-400">
-            The 2023 original was Spring Boot + a scaffolded Svelte UI. This
-            reprise is a monorepo cipher package, Web Worker Bombe, and a UI
-            that treats every interaction as a moment.
-          </p>
           <div className="mt-6">
-            <Button asChild size="lg">
-              <Link href="/enigma">Start encrypting</Link>
+            <Button asChild variant="secondary">
+              <Link href="/enigma">
+                Launch Enigma I
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </Button>
+          </div>
+        </div>
+
+        <div className="instrument-panel flex flex-col justify-between rounded-xl p-6">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Badge>Bay 02 · Cryptanalysis</Badge>
+              <Cpu className="h-4 w-4 text-amber-400" />
+            </div>
+            <h2 className="text-xl font-semibold tracking-tight text-[#ece8df]">
+              Turing-Welchman Bombe
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-400">
+              Slide a crib to eliminate self-encrypting crashes, inspect the
+              live SVG menu loop graph, and run diagonal-board constraint
+              propagation to recover wheel order, rotor start positions, and up
+              to 10 plugboard cables — including the exact 10 cables commented
+              out in the 2023 original.
+            </p>
+          </div>
+          <div className="mt-6">
+            <Button asChild variant="secondary">
+              <Link href="/bombe">
+                Launch Bombe Desk
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Project Lineage Ledger */}
+      <section className="instrument-panel rounded-xl p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#ece8df]">
+            Lineage // Four Generations of Restless Enigma
+          </span>
+          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+            2023 → 2026
+          </span>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="instrument-bay rounded-lg p-4">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+              Dec 2023 – Jan 2024 · V1
+            </div>
+            <div className="mt-1 font-semibold text-[#ece8df]">
+              Spring Boot + SvelteKit
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+              First LLM-assisted build: Java REST API, STOMP WebSocket progress,
+              1-cable brute-force loop, and a scaffolded DaisyUI form.
+            </p>
+          </div>
+
+          <div className="instrument-bay rounded-lg p-4">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+              Aug 2026 · V2 Reprise
+            </div>
+            <div className="mt-1 font-semibold text-[#ece8df]">
+              Next.js + Web Worker
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+              Eliminated the backend, ported the 2023 engine to a TS monorepo,
+              added split-flap displays, rotor dials, and resumable crib search.
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-amber-400/30 bg-amber-400/[0.05] p-4">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-amber-300">
+              Dec 2026 · V3 Hut 8
+            </div>
+            <div className="mt-1 font-semibold text-[#ece8df]">
+              Authentic Enigma I + Diagonal Board
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">
+              True Wehrmacht mechanics (double-stepping, I–V, UKW-A/B/C, 10
+              cables), live menu graph, two-phase Solari boards, and 33× faster
+              legacy mode.
+            </p>
           </div>
         </div>
       </section>

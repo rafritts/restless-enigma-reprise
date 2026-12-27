@@ -1,62 +1,104 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
+import { Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  isSoundEnabled,
+  setSoundEnabled,
+  subscribeSound,
+} from "@/lib/sound";
 
 const NAV = [
-  { href: "/", label: "Overview" },
-  { href: "/enigma", label: "Enigma" },
-  { href: "/bombe", label: "Bombe" },
+  { href: "/", label: "Briefing", code: "00" },
+  { href: "/enigma", label: "Enigma I", code: "01" },
+  { href: "/bombe", label: "Bombe", code: "02" },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const soundOn = useSyncExternalStore(
+    subscribeSound,
+    isSoundEnabled,
+    () => false,
+  );
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-zinc-950/70 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+    <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#08090b]/88 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/" className="group flex items-center gap-3">
-          <div className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-amber-400/20 bg-amber-400/10">
-            <span className="font-mono text-xs font-bold text-amber-300">RE</span>
-            <span className="absolute -inset-px rounded-lg bg-gradient-to-br from-amber-400/20 to-transparent opacity-0 transition group-hover:opacity-100" />
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-md border border-amber-400/35 bg-[#12100b] shadow-[inset_0_1px_0_rgba(251,191,36,0.2)]">
+            <span className="font-mono text-xs font-bold tracking-wider text-amber-300">
+              H8
+            </span>
           </div>
           <div className="leading-tight">
-            <div className="text-sm font-semibold tracking-tight text-zinc-50">
-              Restless Enigma
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold tracking-tight text-[#ece8df]">
+                Restless Enigma
+              </span>
+              <span className="rounded border border-amber-400/25 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-amber-300">
+                V3
+              </span>
             </div>
-            <div className="text-[11px] text-zinc-500">Reprise</div>
+            <div className="hidden font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500 sm:block">
+              Enigma I · Turing-Welchman Bombe
+            </div>
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1 rounded-full border border-white/[0.06] bg-zinc-900/50 p-1">
-          {NAV.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "relative rounded-full px-3.5 py-1.5 text-sm transition-colors",
-                  active ? "text-zinc-50" : "text-zinc-400 hover:text-zinc-200",
-                )}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="nav-pill"
-                    className="absolute inset-0 rounded-full bg-white/8 border border-white/10"
-                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                  />
-                )}
-                <span className="relative z-10">{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <nav
+            aria-label="Primary"
+            className="flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0e1015] p-1"
+          >
+            {NAV.map((item) => {
+              const active =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-mono text-xs uppercase tracking-[0.1em] transition-colors sm:px-3",
+                    active
+                      ? "bg-amber-400/15 text-amber-200 ring-1 ring-inset ring-amber-400/30"
+                      : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200",
+                  )}
+                >
+                  <span className="hidden text-[10px] text-zinc-600 md:inline">
+                    {item.code}
+                  </span>
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <button
+            type="button"
+            onClick={() => setSoundEnabled(!soundOn)}
+            aria-pressed={soundOn}
+            title={soundOn ? "Mute mechanical audio" : "Enable mechanical clack audio"}
+            className={cn(
+              "flex h-9 items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer",
+              soundOn
+                ? "border-amber-400/35 bg-amber-400/12 text-amber-200"
+                : "border-white/[0.08] bg-[#0e1015] text-zinc-500 hover:border-white/15 hover:text-zinc-300",
+            )}
+          >
+            {soundOn ? (
+              <Volume2 className="h-3.5 w-3.5" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden sm:inline">{soundOn ? "Click On" : "Muted"}</span>
+          </button>
+        </div>
       </div>
     </header>
   );

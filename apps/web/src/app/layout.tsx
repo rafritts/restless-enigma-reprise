@@ -1,30 +1,32 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AmbientBg } from "@/components/layout/ambient-bg";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const ibmPlexMono = IBM_Plex_Mono({
+  variable: "--font-ibm-plex-mono",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "Restless Enigma Reprise",
-    template: "%s · Restless Enigma",
+    default: "Restless Enigma V3 · Enigma I & Turing-Welchman Bombe",
+    template: "%s · Restless Enigma V3",
   },
   description:
-    "A high-fidelity Enigma machine and Bombe breaker — TypeScript, in-browser, built as a modern SaaS experience.",
+    "Authentic Wehrmacht Enigma I simulator and Turing-Welchman diagonal-board Bombe — cracking up to 10 plugboard cables in the browser with mechanical Solari split-flap telemetry.",
   openGraph: {
-    title: "Restless Enigma Reprise",
+    title: "Restless Enigma V3",
     description:
-      "Encrypt with Enigma. Break with the Bombe. Split-flap displays, live telemetry, pure TypeScript.",
+      "Authentic Wehrmacht Enigma I + Turing-Welchman Bombe in pure TypeScript with Solari split-flap displays.",
     type: "website",
   },
 };
@@ -37,16 +39,18 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${spaceGrotesk.variable} ${ibmPlexMono.variable} antialiased`}
       >
         <AmbientBg />
         <SiteHeader />
-        <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+        <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
           {children}
         </main>
-        <footer className="border-t border-white/[0.06] py-8 text-center text-xs text-zinc-600">
-          Restless Enigma Reprise · cipher runs entirely in your browser ·
-          inspired by Bletchley Park
+        <footer className="border-t border-white/[0.06] py-6">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-600 sm:px-6">
+            <span>Restless Enigma V3 · Hut 8 Instrument</span>
+            <span>Client-side Web Worker · Zero Servers · Rotors I–V</span>
+          </div>
         </footer>
       </body>
     </html>

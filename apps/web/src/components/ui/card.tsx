@@ -7,10 +7,7 @@ export function Card({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn(
-        "rounded-2xl border border-white/[0.06] bg-zinc-900/60 backdrop-blur-xl shadow-[0_0_0_1px_rgba(255,255,255,0.02),0_20px_50px_-20px_rgba(0,0,0,0.7)]",
-        className,
-      )}
+      className={cn("instrument-panel rounded-xl", className)}
       {...props}
     />
   );
@@ -20,7 +17,15 @@ export function CardHeader({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1.5 p-6 pb-3", className)} {...props} />;
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-1 border-b border-white/[0.06] px-5 py-4",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 export function CardTitle({
@@ -29,7 +34,10 @@ export function CardTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn("text-base font-semibold tracking-tight text-zinc-50", className)}
+      className={cn(
+        "font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#ece8df]",
+        className,
+      )}
       {...props}
     />
   );
@@ -40,7 +48,10 @@ export function CardDescription({
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <p className={cn("text-sm text-zinc-400 leading-relaxed", className)} {...props} />
+    <p
+      className={cn("text-xs leading-relaxed text-zinc-400", className)}
+      {...props}
+    />
   );
 }
 
@@ -48,5 +59,5 @@ export function CardContent({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-6 pt-3", className)} {...props} />;
+  return <div className={cn("p-5", className)} {...props} />;
 }

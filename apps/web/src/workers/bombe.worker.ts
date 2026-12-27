@@ -1,13 +1,29 @@
 import {
+  ALL_HISTORICAL_ROTOR_ORDERS,
   breakEnigma,
+  runTuringBombe,
   type BombeProgress,
   type BombeResult,
   type BombeSearchCursor,
+  type HistoricalRotorId,
+  type ReflectorId,
+  type TuringBombeProgress,
+  type TuringBombeResult,
 } from "@restless/enigma";
 
 export type BombeWorkerIn =
   | {
-      type: "start";
+      type: "start-turing";
+      ciphertext: string;
+      crib: string;
+      reflector: ReflectorId;
+      rings: [string, string, string];
+      rotorOrder: [HistoricalRotorId, HistoricalRotorId, HistoricalRotorId] | "ALL";
+      pinnedAlphaOffset: number | null;
+      maxCables: number;
+    }
+  | {
+      type: "start-legacy";
       message: string;
       crib: string;
       resumeFrom?: BombeSearchCursor | null;
@@ -15,8 +31,10 @@ export type BombeWorkerIn =
   | { type: "cancel" };
 
 export type BombeWorkerOut =
-  | { type: "progress"; progress: BombeProgress }
-  | { type: "done"; result: BombeResult }
+  | { type: "turing-progress"; progress: TuringBombeProgress }
+  | { type: "turing-done"; result: TuringBombeResult }
+  | { type: "legacy-progress"; progress: BombeProgress }
+  | { type: "legacy-done"; result: BombeResult }
   | { type: "error"; message: string };
 
 let cancelFlag = false;
@@ -28,27 +46,61 @@ self.onmessage = async (ev: MessageEvent<BombeWorkerIn>) => {
     return;
   }
 
-  if (data.type === "start") {
-    cancelFlag = false;
+  cancelFlag = false;
+
+  if (data.type === "start-turing") {
+    try {
+      const rotorOrders =
+        data.rotorOrder === "ALL"
+          ? ALL_HISTORICAL_ROTOR_ORDERS
+          : [data.rotorOrder];
+
+      const result = await runTuringBombe({
+        ciphertext: data.ciphertext,
+        crib: data.crib,
+        reflector: data.reflector,
+        rings: data.rings,
+        rotorOrders,
+        pinnedAlphaOffset: data.pinnedAlphaOffset,
+        maxCables: data.maxCables,
+        shouldCancel: () => cancelFlag,
+        onProgress: (progress) => {
+          const msg: BombeWorkerOut = { type: "turing-progress", progress };
+          self.postMessage(msg);
+        },
+      });
+      const msg: BombeWorkerOut = { type: "turing-done", result };
+      self.postMessage(msg);
+    } catch (e) {
+      const msg: BombeWorkerOut = {
+        type: "error",
+        message: e instanceof Error ? e.message : "Turing Bombe failed",
+      };
+      self.postMessage(msg);
+    }
+    return;
+  }
+
+  if (data.type === "start-legacy") {
     try {
       const result = await breakEnigma({
         message: data.message,
         crib: data.crib,
         resumeFrom: data.resumeFrom ?? null,
-        progressEvery: 8_000,
-        yieldEvery: 1_500,
+        progressEvery: 45_000,
+        yieldIntervalMs: 16,
         shouldCancel: () => cancelFlag,
         onProgress: (progress) => {
-          const msg: BombeWorkerOut = { type: "progress", progress };
+          const msg: BombeWorkerOut = { type: "legacy-progress", progress };
           self.postMessage(msg);
         },
       });
-      const msg: BombeWorkerOut = { type: "done", result };
+      const msg: BombeWorkerOut = { type: "legacy-done", result };
       self.postMessage(msg);
     } catch (e) {
       const msg: BombeWorkerOut = {
         type: "error",
-        message: e instanceof Error ? e.message : "Bombe failed",
+        message: e instanceof Error ? e.message : "Legacy Bombe failed",
       };
       self.postMessage(msg);
     }
