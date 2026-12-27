@@ -7,18 +7,19 @@ function encodeDecode(message: string, userSettings?: EnigmaSettings | null): st
   const machine = new RotorStateMachine(settings);
   const upper = message.toUpperCase();
   let out = "";
-  for (const ch of upper) {
-    if (/[A-Z]/.test(ch)) {
-      out += machine.resolveCharacter(ch);
+  for (let i = 0; i < upper.length; i++) {
+    const code = upper.charCodeAt(i) - 65;
+    if (code >= 0 && code < 26) {
+      out += String.fromCharCode(65 + machine.resolveCode(code));
     } else {
-      out += ch;
+      out += upper[i];
     }
   }
   machine.resetSettings();
   return out;
 }
 
-/** Encrypt or decrypt (Enigma is reciprocal). */
+/** Encrypt or decrypt using legacy 2023 Restless Enigma (reciprocal). */
 export function encodeMessage(
   message: string,
   settings?: EnigmaSettings | null,
