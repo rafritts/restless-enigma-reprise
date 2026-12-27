@@ -47,8 +47,9 @@ export function SignalTrace({ trace, rotors, reflector }: SignalTraceProps) {
     {
       label: "PLUG",
       val: trace.output,
-      tone: plugOutSwapped ? ("swap" as const) : ("out" as const),
+      tone: plugOutSwapped ? ("swap" as const) : ("std" as const),
     },
+    { label: "LAMP", val: trace.output, tone: "out" as const },
   ];
 
   return (

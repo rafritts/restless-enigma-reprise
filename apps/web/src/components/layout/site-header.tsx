@@ -27,14 +27,14 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#08090b]/88 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link href="/" className="group flex items-center gap-3">
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-md border border-amber-400/35 bg-[#12100b] shadow-[inset_0_1px_0_rgba(251,191,36,0.2)]">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
+        <Link href="/" className="group flex shrink-0 items-center gap-2.5">
+          <div className="relative flex h-8 w-8 items-center justify-center rounded-md border border-amber-400/35 bg-[#12100b] shadow-[inset_0_1px_0_rgba(251,191,36,0.2)] sm:h-9 sm:w-9">
             <span className="font-mono text-xs font-bold tracking-wider text-amber-300">
               H8
             </span>
           </div>
-          <div className="leading-tight">
+          <div className="hidden leading-tight sm:block">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold tracking-tight text-[#ece8df]">
                 Restless Enigma
@@ -43,13 +43,13 @@ export function SiteHeader() {
                 V3
               </span>
             </div>
-            <div className="hidden font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500 sm:block">
+            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-500">
               Enigma I · Turing-Welchman Bombe
             </div>
           </div>
         </Link>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
           <nav
             aria-label="Primary"
             className="flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0e1015] p-1"
@@ -64,7 +64,7 @@ export function SiteHeader() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-mono text-xs uppercase tracking-[0.1em] transition-colors sm:px-3",
+                    "flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors sm:px-3 sm:text-xs sm:tracking-[0.1em]",
                     active
                       ? "bg-amber-400/15 text-amber-200 ring-1 ring-inset ring-amber-400/30"
                       : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200",
@@ -85,7 +85,7 @@ export function SiteHeader() {
             aria-pressed={soundOn}
             title={soundOn ? "Mute mechanical audio" : "Enable mechanical clack audio"}
             className={cn(
-              "flex h-9 items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer",
+              "flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2 font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer sm:h-9 sm:px-2.5",
               soundOn
                 ? "border-amber-400/35 bg-amber-400/12 text-amber-200"
                 : "border-white/[0.08] bg-[#0e1015] text-zinc-500 hover:border-white/15 hover:text-zinc-300",
@@ -96,7 +96,7 @@ export function SiteHeader() {
             ) : (
               <VolumeX className="h-3.5 w-3.5" />
             )}
-            <span className="hidden sm:inline">{soundOn ? "Click On" : "Muted"}</span>
+            <span className="hidden md:inline">{soundOn ? "Click On" : "Muted"}</span>
           </button>
         </div>
       </div>

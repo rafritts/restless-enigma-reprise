@@ -17,12 +17,12 @@ export function MenuGraph({ menu, className }: MenuGraphProps) {
   const layout = useMemo(() => {
     if (!menu || menu.nodes.length === 0) return null;
 
-    const width = 420;
-    const height = 220;
+    const width = 440;
+    const height = 240;
     const cx = width / 2;
     const cy = height / 2;
-    const rx = 152;
-    const ry = 78;
+    const rx = 168;
+    const ry = 88;
 
     // Place central letter near top-center, remaining nodes evenly around ellipse
     const others = menu.nodes.filter((n) => n !== menu.centralLetter);

@@ -7,7 +7,7 @@ export function Card({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("instrument-panel rounded-xl", className)}
+      className={cn("instrument-panel min-w-0 rounded-xl", className)}
       {...props}
     />
   );

@@ -1,8 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 import { playFlapClack } from "@/lib/sound";
+
+function subscribeMobile(cb: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(max-width: 639px)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function getIsMobile(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(max-width: 639px)").matches;
+}
 
 const FLAP_SUPPORTED = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,!?'-:/↔·";
 
@@ -390,14 +402,25 @@ export function SplitFlapDisplay({
   label,
   meta,
 }: SplitFlapDisplayProps) {
+  const isMobile = useSyncExternalStore(subscribeMobile, getIsMobile, () => false);
+  const effectiveColumns = columns
+    ? isMobile
+      ? Math.min(columns, 14)
+      : columns
+    : undefined;
+  const effectiveMaxRows =
+    effectiveColumns && columns && effectiveColumns < columns
+      ? Math.max(maxRows, Math.ceil((columns * maxRows) / effectiveColumns))
+      : maxRows;
+
   const highlights = useMemo(
     () => computeHighlightIndices(text, highlightPhrase),
     [text, highlightPhrase],
   );
 
   const rows = useMemo(() => {
-    if (columns) {
-      return layoutBoardRows(text || "", columns, maxRows);
+    if (effectiveColumns) {
+      return layoutBoardRows(text || "", effectiveColumns, effectiveMaxRows);
     }
     const raw = (text || "").toUpperCase();
     if (maxChars) {
@@ -411,7 +434,7 @@ export function SplitFlapDisplay({
     }
     const str = raw.length ? raw : " ";
     return [str.split("").map((char, i) => ({ char, sourceIndex: i }))];
-  }, [text, columns, maxRows, maxChars, padChar]);
+  }, [text, effectiveColumns, effectiveMaxRows, maxChars, padChar]);
 
   const content = (
     <div className={cn("flex w-full flex-col gap-1.5 sm:gap-2", className)}>
@@ -424,7 +447,7 @@ export function SplitFlapDisplay({
             const isHighlighted =
               cell.sourceIndex >= 0 && highlights.has(cell.sourceIndex);
             const cellTone = isHighlighted ? "highlight" : tone;
-            const linearIndex = rIdx * (columns ?? row.length) + cIdx;
+            const linearIndex = rIdx * (effectiveColumns ?? row.length) + cIdx;
             return (
               <SplitFlapCell
                 key={`c-${rIdx}-${cIdx}`}

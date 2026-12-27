@@ -751,7 +751,7 @@ export function BombeConsole() {
         </Card>
 
         {/* Right: Spinning Bombe Drum Telemetry + Menu Graph */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card className="relative overflow-hidden">
             <ScanLines active={running} />
             <CardHeader className="flex-row items-center justify-between gap-2">

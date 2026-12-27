@@ -241,7 +241,7 @@ export function Plugboard({ value, onChange, maxCables = 10 }: PlugboardProps) {
             viewBox={`0 0 ${width} ${height}`}
             preserveAspectRatio="none"
           >
-            <AnimatePresence>
+            <AnimatePresence initial={false}>
               {pairs.map(([a, b], idx) => {
                 const fi = ALPHABET.indexOf(a);
                 const ti = ALPHABET.indexOf(b);
@@ -260,8 +260,8 @@ export function Plugboard({ value, onChange, maxCables = 10 }: PlugboardProps) {
                       d={d}
                       fill="none"
                       stroke="#000000"
-                      strokeOpacity="0.55"
-                      strokeWidth="4.2"
+                      strokeOpacity="0.7"
+                      strokeWidth="4.6"
                       strokeLinecap="round"
                       initial={{ pathLength: 0 }}
                       animate={{ pathLength: 1 }}
@@ -272,16 +272,16 @@ export function Plugboard({ value, onChange, maxCables = 10 }: PlugboardProps) {
                       d={d}
                       fill="none"
                       stroke={color}
-                      strokeOpacity="0.88"
-                      strokeWidth="2.2"
+                      strokeOpacity="0.92"
+                      strokeWidth="2.4"
                       strokeLinecap="round"
                       initial={{ pathLength: 0 }}
                       animate={{ pathLength: 1 }}
                       exit={{ pathLength: 0 }}
                       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                     />
-                    <circle cx={fx} cy={fy} r="3" fill={color} />
-                    <circle cx={tx} cy={ty} r="3" fill={color} />
+                    <circle cx={fx} cy={fy} r="3.4" fill={color} />
+                    <circle cx={tx} cy={ty} r="3.4" fill={color} />
                   </motion.g>
                 );
               })}

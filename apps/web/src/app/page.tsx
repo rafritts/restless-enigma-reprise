@@ -143,7 +143,8 @@ export default function HomePage() {
           <div className="space-y-4 p-4 sm:p-6">
             <SplitFlapDisplay
               text={activePlain}
-              maxChars={22}
+              columns={22}
+              maxRows={2}
               size="lg"
               staggerMs={18}
               sound
@@ -153,7 +154,8 @@ export default function HomePage() {
 
             <SplitFlapDisplay
               text={activeCipher}
-              maxChars={22}
+              columns={22}
+              maxRows={2}
               size="lg"
               staggerMs={18}
               tone="emerald"

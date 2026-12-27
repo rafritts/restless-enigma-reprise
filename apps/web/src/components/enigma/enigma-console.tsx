@@ -573,7 +573,7 @@ export function EnigmaConsole() {
         </Card>
 
         {/* Right: Message input, Lampboard, Reciprocity check */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader className="flex-row items-center justify-between gap-2">
               <div>
