@@ -12,3 +12,5 @@ coverage
 .vercel
 .env*
 .env*.local
+run/
+.build-info.json

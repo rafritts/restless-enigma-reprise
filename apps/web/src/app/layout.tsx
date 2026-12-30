@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import { SiteHeader } from "@/components/layout/site-header";
 import { AmbientBg } from "@/components/layout/ambient-bg";
+import { BUILD_INFO } from "@/lib/build-info";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -49,7 +50,15 @@ export default function RootLayout({
         <footer className="border-t border-white/[0.06] py-6">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-600 sm:px-6">
             <span>Restless Enigma V3 · Hut 8 Instrument</span>
-            <span>Client-side Web Worker · Zero Servers · Rotors I–V</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span>Client-side Web Worker · Zero Servers · Rotors I–V</span>
+              <span
+                title={`Built ${BUILD_INFO.builtAt}`}
+                className="rounded border border-white/[0.08] bg-[#0e1015] px-1.5 py-0.5 text-[10px] tracking-normal text-zinc-400 normal-case"
+              >
+                build {BUILD_INFO.id}
+              </span>
+            </div>
           </div>
         </footer>
       </body>

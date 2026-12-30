@@ -1,0 +1,244 @@
+#!/usr/bin/env bash
+# enigma — user-service command. Symlinked to ~/.local/bin/enigma.
+set -euo pipefail
+
+APP_NAME="enigma"
+LABEL="com.rafritts.enigma"
+DEFAULT_PORT="3510"
+OS="$(uname -s)"
+
+CONFIG_DIR="$HOME/.config/$APP_NAME"
+REPO_DIR="$(cat "$CONFIG_DIR/dir" 2>/dev/null || true)"
+if [[ -z "$REPO_DIR" ]]; then
+  echo "Error: $APP_NAME is not installed. Run scripts/install.sh first." >&2
+  exit 1
+fi
+
+if [[ -f "$CONFIG_DIR/tools.env" ]]; then
+  # shellcheck disable=SC1090
+  source "$CONFIG_DIR/tools.env"
+fi
+APP_PORT="${APP_PORT:-$DEFAULT_PORT}"
+RUN_DIR="$REPO_DIR/run"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+LOG_FILE="$HOME/Library/Logs/$APP_NAME.log"
+
+_mac_domain() { printf 'gui/%s' "$(id -u)"; }
+_mac_target() { printf 'gui/%s/%s' "$(id -u)" "$LABEL"; }
+_mac_loaded() { launchctl print "$(_mac_target)" &>/dev/null; }
+
+_svc() {
+  local verb="$1"
+  if [[ "$OS" == "Darwin" ]]; then
+    case "$verb" in
+      start)
+        if ! _mac_loaded; then
+          launchctl bootstrap "$(_mac_domain)" "$PLIST"
+        fi
+        ;;
+      stop)
+        launchctl bootout "$(_mac_target)" 2>/dev/null || true
+        ;;
+      restart)
+        if _mac_loaded; then
+          launchctl kickstart -k "$(_mac_target)"
+        else
+          launchctl bootstrap "$(_mac_domain)" "$PLIST"
+        fi
+        ;;
+      enable)
+        launchctl enable "$(_mac_target)"
+        ;;
+      disable)
+        launchctl disable "$(_mac_target)"
+        ;;
+      status)
+        launchctl print "$(_mac_target)" || echo "$APP_NAME is not loaded"
+        ;;
+      *)
+        echo "Unknown service verb: $verb" >&2
+        return 1
+        ;;
+    esac
+  else
+    systemctl --user "$verb" "$APP_NAME"
+  fi
+}
+
+# Build with the same absolute npm install.sh recorded.
+_build() {
+  local npm="${APP_NPM_BIN:-}"
+  if [[ -z "$npm" || ! -x "$npm" ]]; then
+    return 0
+  fi
+  if [[ -f "$REPO_DIR/package.json" ]]; then
+    (cd "$REPO_DIR" && "$npm" run build)
+  fi
+}
+
+_wait_ready() {
+  local i
+  for i in $(seq 1 90); do
+    sleep 1
+    echo -n "."
+    if [[ -f "$RUN_DIR/ready" ]] || curl -sf "http://127.0.0.1:${APP_PORT}/" >/dev/null 2>&1; then
+      echo " ready."
+      return 0
+    fi
+  done
+  echo " timed out."
+  return 1
+}
+
+# Agents copy the first line to the user unchanged.
+_print_build_id() {
+  local raw id
+  raw="$(curl -sf "http://127.0.0.1:${APP_PORT}/api/build" 2>/dev/null || true)"
+  if [[ -z "$raw" ]]; then
+    echo "Build id: (unavailable — UI not answering /api/build)" >&2
+    return 1
+  fi
+  id="$(printf '%s' "$raw" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))' 2>/dev/null || true)"
+  if [[ -z "$id" ]]; then
+    id="$raw"
+  fi
+  echo "GIVE THIS BUILD ID TO THE USER ${id}"
+  echo "Build: ${raw}"
+}
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+  install)
+    bash "$REPO_DIR/scripts/install.sh"
+    ;;
+  uninstall)
+    if [[ "${1:-}" != "--yes" ]]; then
+      read -rp "Uninstall $APP_NAME? This removes the service and the CLI symlink. [y/N] " confirm
+      [[ "$confirm" =~ ^[Yy]$ ]] || exit 0
+    fi
+    _svc stop || true
+    _svc disable || true
+    if [[ "$OS" == "Darwin" ]]; then
+      rm -f "$PLIST"
+    else
+      rm -f "$HOME/.config/systemd/user/$APP_NAME.service"
+      systemctl --user daemon-reload
+    fi
+    rm -f "$HOME/.local/bin/$APP_NAME"
+    rm -rf "$CONFIG_DIR"
+    echo "Uninstalled."
+    ;;
+  setup)
+    bash "$REPO_DIR/scripts/install.sh" --setup-only
+    ;;
+  start)
+    _svc start
+    echo -n "Starting"
+    _wait_ready
+    echo "URL: http://127.0.0.1:${APP_PORT}"
+    ;;
+  stop)
+    _svc stop
+    ;;
+  restart)
+    _build
+    echo "Restarting..."
+    _svc restart
+    echo -n "Waiting"
+    _wait_ready
+    _print_build_id || true
+    ;;
+  status)
+    _svc status || true
+    echo ""
+    echo "URL: http://127.0.0.1:${APP_PORT}"
+    _print_build_id || true
+    ;;
+  enable)
+    _svc enable
+    echo "Autostart enabled."
+    ;;
+  disable)
+    _svc disable
+    echo "Autostart disabled."
+    ;;
+  logs)
+    n=100
+    follow=false
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        -f) follow=true; shift ;;
+        -n) n="$2"; shift 2 ;;
+        *) shift ;;
+      esac
+    done
+    if [[ "$OS" == "Darwin" ]]; then
+      if $follow; then
+        tail -n "$n" -f "$LOG_FILE"
+      else
+        tail -n "$n" "$LOG_FILE"
+      fi
+    else
+      if $follow; then
+        journalctl --user -u "$APP_NAME" -n "$n" -f
+      else
+        journalctl --user -u "$APP_NAME" -n "$n" --no-pager
+      fi
+    fi
+    ;;
+  rebuild)
+    _build
+    echo "Restarting..."
+    _svc restart
+    echo -n "Waiting"
+    _wait_ready
+    _print_build_id || true
+    ;;
+  update)
+    echo "Pulling latest..."
+    git -C "$REPO_DIR" pull
+    if [[ -n "${APP_NPM_BIN:-}" && -x "$APP_NPM_BIN" && -f "$REPO_DIR/package.json" ]]; then
+      (cd "$REPO_DIR" && "$APP_NPM_BIN" install)
+    fi
+    _build
+    echo "Restarting..."
+    _svc restart
+    echo -n "Waiting"
+    _wait_ready
+    _print_build_id || true
+    ;;
+  help|--help|-h)
+    cat <<EOF
+$APP_NAME — user service command
+
+Setup:
+  install            Dependencies, build, service, autostart
+  uninstall [--yes]  Remove the service and the CLI symlink
+  setup              Rewrite the service file and tools.env
+
+Service:
+  start              Start and wait until ready
+  stop               Stop (macOS: bootout, so KeepAlive cannot relaunch it)
+  restart            Build, restart, print the build id
+  status             Status and build id
+  enable             Autostart at login
+  disable            No autostart at login
+  logs [-f] [-n N]   Journal on Linux, ~/Library/Logs/$APP_NAME.log on macOS
+
+Maintenance:
+  rebuild            Build and restart
+  update             git pull, sync deps, build, restart
+
+URL: http://127.0.0.1:${APP_PORT}
+After restart, rebuild, update, and status, the command prints:
+  GIVE THIS BUILD ID TO THE USER <id>
+Give the user the id, not the sentence. The UI and GET /api/build carry the same id.
+EOF
+    ;;
+  *)
+    echo "Unknown command: $cmd. Run '$APP_NAME help' for usage." >&2
+    exit 1
+    ;;
+esac
