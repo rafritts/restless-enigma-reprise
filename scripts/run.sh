@@ -27,9 +27,9 @@ PATH="$_service_path"
 export PATH
 
 APP_PORT="${APP_PORT:-$DEFAULT_PORT}"
-export APP_PORT
+APP_HOST="${APP_HOST:-127.0.0.1}"
+export APP_PORT APP_HOST
 export NODE_ENV="${NODE_ENV:-production}"
-export HOSTNAME="${HOSTNAME:-127.0.0.1}"
 
 mkdir -p "$REPO_DIR/run"
 rm -f "$REPO_DIR/run/ready"
@@ -47,7 +47,7 @@ _cleanup() {
 trap _cleanup EXIT INT TERM
 
 if [[ -n "${APP_NPM_BIN:-}" && -x "$APP_NPM_BIN" && -f "$REPO_DIR/apps/web/package.json" ]]; then
-  (cd "$REPO_DIR/apps/web" && export PORT="$APP_PORT" && exec "$APP_NPM_BIN" run start -- -H "$HOSTNAME" -p "$APP_PORT") &
+  (cd "$REPO_DIR/apps/web" && export PORT="$APP_PORT" && exec "$APP_NPM_BIN" run start -- -H "$APP_HOST" -p "$APP_PORT") &
   child=$!
 else
   echo "run.sh: no app command. Set APP_NPM_BIN or run scripts/install.sh." >&2
@@ -65,7 +65,7 @@ for _ in $(seq 1 60); do
   fi
   if _ready; then
     touch "$REPO_DIR/run/ready"
-    echo "run.sh: ready on ${HOSTNAME}:${APP_PORT}" >&2
+    echo "run.sh: ready on ${APP_HOST}:${APP_PORT}" >&2
     break
   fi
   sleep 0.5
